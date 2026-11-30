@@ -61,7 +61,8 @@ To open or raise the desktop app explicitly:
 /home/gnarus/d/athousandwords/target/debug/atw open
 ```
 
-The user service starts on subsequent user-manager/login starts. After rebuilding
+The user service starts with the graphical session, after its environment setup,
+so automatic app launches inherit the desktop display connection. After rebuilding
 the application, restart it with `systemctl --user restart athousandwords.service`.
 The app is keyboard-first: Ctrl K searches, ? lists shortcuts,
 [ / ] selects revisions, and c / Ctrl Enter writes and sends a comment.
