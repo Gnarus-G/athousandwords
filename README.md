@@ -153,6 +153,37 @@ connection must remain open; the server must permit forwarding. The image/source
 file is read remotely and sent in the request, not opened by the desktop service.
 No shared directory, public listener, or cloud relay is needed.
 
+To set up a host in one step, keep the forward in a systemd user template
+(`~/.config/systemd/user/atw-forward@.service`):
+
+```ini
+[Unit]
+Description=Reverse-forward the A Thousand Words companion to %i
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -R 127.0.0.1:17331:127.0.0.1:7331 %i
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+```
+
+Then run, from the desktop, with a release build:
+
+```sh
+scripts/remote-setup.sh <ssh-target> [workspace-title]
+```
+
+It creates one workspace per host, copies `atw` and that workspace's connection
+file (mode `0600`), enables `atw-forward@<ssh-target>`, checks the forward, and
+registers a `visuals` MCP server for Claude Code on the host. It is safe to
+rerun. The forward stays up independently of any terminal or herdr attach. The
+copied binary must run on the host; otherwise build `atw` there. On a shared
+host, other users can reach the forwarded loopback port, but the API still
+requires the workspace credential.
+
 ## Presentation and feedback
 
 The GUI is a full-window canvas with one status line. **Ctrl K** opens the
