@@ -127,62 +127,116 @@ successful read does not remove them. A timed-out wait returns an empty page and
 the same cursor. Deleting a visual removes its comments; deleting a workspace
 invalidates its credential, including reconnect attempts.
 
-## A remote agent, a local screen
+## Agents on other machines
 
-Run the companion on the desktop. Install/copy the `atw` binary onto the remote
-Linux machine (build there when its ABI differs), and transfer **only the
-conversation's connection file**, not the companion's owner credential.
+Agents on another Linux machine can draw on this desktop's canvas over SSH.
+Nothing is opened to the network: the desktop forwards its companion port to
+the other machine's loopback interface.
 
-From the desktop, establish a reverse forward:
+### Set up a host
 
-```sh
-ssh -N -o ExitOnForwardFailure=yes -R 127.0.0.1:17331:127.0.0.1:7331 user@remote
-```
-
-On the remote machine, the adapter uses that forwarded endpoint:
+Run this on the desktop, once per host:
 
 ```sh
-atw --connection ./conversation.atw.json --url http://127.0.0.1:17331 \
-  show --title "A remote drawing" --format svg --file ./drawing.svg
-
-atw --connection ./conversation.atw.json --url http://127.0.0.1:17331 mcp
-```
-
-The same extra `--url` arguments work in the remote harness's MCP entry. The SSH
-connection must remain open; the server must permit forwarding. The image/source
-file is read remotely and sent in the request, not opened by the desktop service.
-No shared directory, public listener, or cloud relay is needed.
-
-To set up a host in one step, keep the forward in a systemd user template
-(`~/.config/systemd/user/atw-forward@.service`):
-
-```ini
-[Unit]
-Description=Reverse-forward the A Thousand Words companion to %i
-After=network-online.target
-
-[Service]
-ExecStart=/usr/bin/ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -R 127.0.0.1:17331:127.0.0.1:7331 %i
-Restart=always
-RestartSec=10
-
-[Install]
-WantedBy=default.target
-```
-
-Then run, from the desktop, with a release build:
-
-```sh
+cargo build --release --locked
 scripts/remote-setup.sh <ssh-target> [workspace-title]
 ```
 
-It creates one workspace per host, copies `atw` and that workspace's connection
-file (mode `0600`), enables `atw-forward@<ssh-target>`, checks the forward, and
-registers a `visuals` MCP server for Claude Code on the host. It is safe to
-rerun. The forward stays up independently of any terminal or herdr attach. The
-copied binary must run on the host; otherwise build `atw` there. On a shared
-host, other users can reach the forwarded loopback port, but the API still
-requires the workspace credential.
+`<ssh-target>` is anything `ssh` accepts, such as `user@host` or a `Host` alias
+from `~/.ssh/config`. The workspace title defaults to the target.
+[`scripts/remote-setup.sh`](scripts/remote-setup.sh) then:
+
+1. Creates one workspace for the host and keeps its connection file at
+   `~/.config/atw/<name>.atw.json` on the desktop. `<name>` is the target with
+   every character other than letters, digits, `.`, `_`, and `-` replaced by
+   `_`; `user@host` becomes `user_host`.
+2. Copies the release `atw` binary to `~/.local/bin/atw` on the host, and the
+   connection file to the same path on the host, with mode `0600`.
+   The companion's owner credential never leaves the desktop.
+3. Installs the [`atw-forward@.service`](scripts/atw-forward@.service) systemd
+   user template if none exists, and enables `atw-forward@<ssh-target>`. The
+   service runs `ssh -N -R 127.0.0.1:17331:127.0.0.1:7331 <ssh-target>` and
+   restarts it whenever it drops.
+4. Checks `http://127.0.0.1:17331/health` from the host, and fails if the
+   forward does not answer.
+5. Registers a user-scope `visuals` MCP server for Claude Code on the host, if
+   `claude` is installed. Otherwise it prints the MCP command to add yourself.
+
+The script runs without prompts (SSH `BatchMode`), so the desktop must reach the
+host with a key or agent. It is safe to rerun: it reuses the workspace and
+replaces the MCP entry.
+
+### Use it
+
+Start a new Claude Code session on the host; sessions that were already
+running do not load the new MCP server. `/mcp` lists `visuals`, and the agent
+can call `show_visual`. On the desktop, press **Ctrl K** and open the host's
+conversation, or click **New visuals in …** in the status line.
+
+The forward does not depend on a terminal, tmux, or herdr attach. Any session
+on the host can publish while `atw-forward@<ssh-target>` is active.
+
+To check the connection without an agent, run this on the host:
+
+```sh
+echo 'graph LR; Host-->Canvas' | ~/.local/bin/atw \
+  --connection ~/.config/atw/<name>.atw.json \
+  --url http://127.0.0.1:17331 show --title "Smoke test" --format mermaid
+```
+
+### Rerun it when
+
+| Change | Why |
+| --- | --- |
+| A new or rebuilt host | The host has no binary, credential, or MCP entry. |
+| You rebuilt `atw` | The host keeps the binary it was given. Sessions already running keep the old one until they restart. |
+| You deleted the host's workspace | Its credential stops working. Remove the desktop's connection file first, so the script creates a new workspace. |
+
+### Limits
+
+- The copied binary must run on the host: same architecture and a glibc at
+  least as new as the desktop's. Otherwise build `atw` on the host and copy
+  nothing; follow the manual steps below.
+- Every session on one host shares that host's workspace. For one workspace
+  per conversation, create more connection files with `atw workspace create`.
+- The remote port is fixed at `17331`.
+- On a shared host, other users can reach the forwarded loopback port. Every
+  `/api` route still needs a credential
+  ([`authorize`](<code:src/server.rs#async fn authorize(>)); `/health` and the
+  static UI files do not.
+
+### Troubleshoot
+
+| Symptom | Check |
+| --- | --- |
+| The script stops at the forward check | `journalctl --user -u atw-forward@<ssh-target>`. The host must allow TCP forwarding, and port `17331` must be free there. |
+| A visual stays `accepted` | The desktop app is closed, or shows another conversation. Run `atw open`, then open the host's conversation. |
+| `visuals` is missing in Claude Code | Start a new session; MCP servers load at startup. |
+
+### Manual steps
+
+The script automates these. Use them for a host that needs its own build or a
+harness other than Claude Code.
+
+1. Copy only the conversation's connection file to the host.
+2. From the desktop, keep a reverse forward open:
+
+   ```sh
+   ssh -N -o ExitOnForwardFailure=yes -R 127.0.0.1:17331:127.0.0.1:7331 user@remote
+   ```
+
+3. On the host, point `atw` at the forwarded endpoint:
+
+   ```sh
+   atw --connection ./conversation.atw.json --url http://127.0.0.1:17331 \
+     show --title "A remote drawing" --format svg --file ./drawing.svg
+
+   atw --connection ./conversation.atw.json --url http://127.0.0.1:17331 mcp
+   ```
+
+The host reads the source file and sends its content in the request; the
+desktop opens no remote files. No shared directory, public listener, or cloud
+relay is needed.
 
 ## Presentation and feedback
 

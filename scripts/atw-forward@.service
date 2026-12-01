@@ -1,0 +1,11 @@
+[Unit]
+Description=Reverse-forward the A Thousand Words companion to %i
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -R 127.0.0.1:17331:127.0.0.1:7331 %i
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
