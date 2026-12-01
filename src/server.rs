@@ -231,7 +231,14 @@ async fn delete_workspace(
     Extension(scope): Extension<Scope>,
     headers: HeaderMap,
 ) -> Result<StatusCode> {
-    store.delete_workspace(&workspace(&scope, &headers)?)?;
+    let id = workspace(&scope, &headers)?;
+    let by = if scope.0.is_none() {
+        "the owner"
+    } else {
+        "an agent connection"
+    };
+    let title = store.delete_workspace(&id, by)?;
+    eprintln!("Workspace {id} (“{title}”) was deleted by {by}");
     Ok(StatusCode::NO_CONTENT)
 }
 async fn presentation(

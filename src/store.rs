@@ -58,6 +58,7 @@ impl Store {
             CREATE TABLE IF NOT EXISTS workspaces(id TEXT PRIMARY KEY, title TEXT NOT NULL, token TEXT NOT NULL UNIQUE);
             CREATE TABLE IF NOT EXISTS visuals(id TEXT PRIMARY KEY, workspace TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE, title TEXT NOT NULL, latest INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS revisions(sequence INTEGER PRIMARY KEY AUTOINCREMENT, visual TEXT NOT NULL REFERENCES visuals(id) ON DELETE CASCADE, revision INTEGER NOT NULL, title TEXT NOT NULL, format TEXT NOT NULL, content TEXT NOT NULL, description TEXT NOT NULL, render_status TEXT NOT NULL DEFAULT 'accepted', render_error TEXT, UNIQUE(visual,revision));
+            CREATE TABLE IF NOT EXISTS deleted_workspaces(token TEXT PRIMARY KEY, title TEXT NOT NULL, deleted_by TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY AUTOINCREMENT, visual TEXT NOT NULL, revision INTEGER NOT NULL, text TEXT NOT NULL, FOREIGN KEY(visual,revision) REFERENCES revisions(visual,revision) ON DELETE CASCADE);")?;
         Ok(Self {
             connection: Mutex::new(connection),
@@ -77,20 +78,32 @@ impl Store {
         if token == self.admin {
             return Ok(None);
         }
-        self.connection
-            .lock()
-            .unwrap()
+        let connection = self.connection.lock().unwrap();
+        if let Some(id) = connection
             .query_row("SELECT id FROM workspaces WHERE token=?", [token], |row| {
                 row.get(0)
             })
             .optional()?
-            .map(Some)
-            .ok_or_else(|| {
-                Error(
-                    axum::http::StatusCode::UNAUTHORIZED,
-                    "A valid companion connection is required".into(),
-                )
-            })
+        {
+            return Ok(Some(id));
+        }
+        // A dead credential says why, so the person can recreate it instead of guessing.
+        let deleted: Option<(String, String)> = connection
+            .query_row(
+                "SELECT title, deleted_by FROM deleted_workspaces WHERE token=?",
+                [token],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        Err(Error(
+            axum::http::StatusCode::UNAUTHORIZED,
+            match deleted {
+                Some((title, by)) => format!(
+                    "This connection's workspace “{title}” was deleted by {by}; create a new connection file"
+                ),
+                None => "A valid companion connection is required".into(),
+            },
+        ))
     }
 
     pub fn create_workspace(&self, title: &str) -> Result<Value> {
@@ -247,18 +260,26 @@ impl Store {
         Ok(())
     }
 
-    pub fn delete_workspace(&self, workspace: &str) -> Result<()> {
-        if self
-            .connection
-            .lock()
-            .unwrap()
-            .execute("DELETE FROM workspaces WHERE id=?", [workspace])?
-            == 0
-        {
+    /// Delete a workspace and remember its credential, so later use of it can say who deleted it.
+    pub fn delete_workspace(&self, workspace: &str, deleted_by: &str) -> Result<String> {
+        let mut connection = self.connection.lock().unwrap();
+        let transaction = connection.transaction()?;
+        let title: Option<String> = transaction
+            .query_row(
+                "INSERT OR REPLACE INTO deleted_workspaces(token, title, deleted_by)
+                 SELECT token, title, ? FROM workspaces WHERE id=? RETURNING title",
+                [deleted_by, workspace],
+                |row| row.get(0),
+            )
+            .optional()?;
+        let Some(title) = title else {
             return Err(Error::missing());
-        }
+        };
+        transaction.execute("DELETE FROM workspaces WHERE id=?", [workspace])?;
+        transaction.commit()?;
+        drop(connection);
         self.changed.send_replace(());
-        Ok(())
+        Ok(title)
     }
 
     pub fn viewer(&self, id: &str, connected: bool, desktop: bool) -> Result<()> {

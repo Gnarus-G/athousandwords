@@ -212,6 +212,7 @@ echo 'graph LR; Host-->Canvas' | ~/.local/bin/atw \
 | The script stops at the forward check | `journalctl --user -u atw-forward@<ssh-target>`. The host must allow TCP forwarding, and port `17331` must be free there. |
 | A visual stays `accepted` | The desktop app is closed, or shows another conversation. Run `atw open`, then open the host's conversation. |
 | `visuals` is missing in Claude Code | Start a new session; MCP servers load at startup. |
+| Calls fail with “workspace … was deleted by …” | The owner (the app or the owner CLI) or an agent connection deleted that host's workspace; the companion log names which (`journalctl --user -u athousandwords`). Remove the desktop's connection file, rerun the script, then reconnect `visuals` in `/mcp` or start a new session: `atw mcp` reads its connection file once, at startup. |
 
 ### Manual steps
 

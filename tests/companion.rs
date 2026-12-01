@@ -888,3 +888,55 @@ async fn a_stdio_mcp_client_discovers_tools_and_publishes_in_its_workspace() {
         "Structured MCP results must be objects, including list results"
     );
 }
+
+#[tokio::test]
+async fn a_deleted_workspace_connection_says_who_deleted_it() {
+    let companion = Companion::start().await;
+    for (title, deleter) in [("Owner deleted", "owner"), ("Agent deleted", "agent")] {
+        let workspace = companion.workspace(title).await;
+        let token = workspace["token"].as_str().unwrap();
+        let mut request = companion
+            .client
+            .delete(format!("{}/api/workspace", companion.url));
+        request = match deleter {
+            "owner" => request
+                .bearer_auth(&companion.admin)
+                .header("x-atw-workspace", workspace["workspace"].as_str().unwrap()),
+            _ => request.bearer_auth(token),
+        };
+        assert_eq!(
+            request.send().await.unwrap().status(),
+            StatusCode::NO_CONTENT
+        );
+        let response = companion
+            .publish(
+                token,
+                json!({"title":"After deletion","format":"mermaid","content":"graph LR; A-->B"}),
+            )
+            .await;
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        let error = response.text().await.unwrap();
+        let expected = format!(
+            "workspace “{title}” was deleted by {}",
+            if deleter == "owner" {
+                "the owner"
+            } else {
+                "an agent connection"
+            }
+        );
+        assert!(error.contains(&expected), "{error}");
+    }
+    let response = companion
+        .publish(
+            "not-a-real-token",
+            json!({"title":"x","format":"mermaid","content":"graph LR; A-->B"}),
+        )
+        .await;
+    assert!(
+        response
+            .text()
+            .await
+            .unwrap()
+            .contains("A valid companion connection is required")
+    );
+}
