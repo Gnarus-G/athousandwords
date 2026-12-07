@@ -295,3 +295,18 @@ test('keyboard-only workflow switches conversations, inspects revisions, and com
   await page.keyboard.press('Escape');
   await expect(page.getByRole('complementary',{name:'Visual feedback'})).toBeHidden();
 });
+
+test('Page Up and Page Down scroll a tall visual from the canvas', async ({ page }) => {
+  const w=await api('/workspaces',{method:'POST',body:{title:'Paging discussion'}});
+  await api('/visuals',{token:w.token,method:'POST',body:{title:'Tall visual',format:'html',content:'<div style="height:5000px">Top</div>'}});
+  await page.goto(`${url}/#token=${encodeURIComponent(admin)}`);
+  await openConversation(page, 'Paging discussion');
+  await expect(page.frameLocator('#visual-frame').getByText('Top')).toBeVisible();
+  const frameScroll=()=>page.frameLocator('#visual-frame').locator('body').evaluate(()=>scrollY);
+  await page.getByRole('region',{name:'Visual surface'}).focus();
+  await page.keyboard.press('PageDown');
+  await expect.poll(frameScroll).toBeGreaterThan(100);
+  await page.keyboard.press('PageUp');
+  await expect.poll(frameScroll).toBe(0);
+  await expect(page.getByRole('region',{name:'Visual surface'})).toBeFocused();
+});

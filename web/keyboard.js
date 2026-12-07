@@ -88,7 +88,7 @@ function installKeyboard({ getWorkspaces, getVisuals, hasVisual, hasWorkspace, s
   byId('close-help').onclick = () => closeModal(help);
 
   document.addEventListener('keydown', event => {
-    if (event.defaultPrevented || (event.repeat && !['[', ']'].includes(event.key))) return;
+    if (event.defaultPrevented || (event.repeat && !['[', ']', 'PageUp', 'PageDown'].includes(event.key))) return;
     const modified = event.ctrlKey || event.metaKey;
     if (modified && event.key.toLowerCase() === 'k') { event.preventDefault(); command('switcher'); return; }
     if (event.key === 'Escape') { event.preventDefault(); command('escape'); return; }
@@ -105,6 +105,10 @@ function installKeyboard({ getWorkspaces, getVisuals, hasVisual, hasWorkspace, s
     else if (event.key === '[' || event.key === ']') { event.preventDefault(); stepRevision(event.key === '[' ? -1 : 1); }
     else if (event.key === 'g') { event.preventDefault(); followLatest(); }
     else if (event.key === 'Enter' && document.activeElement === byId('canvas')) { event.preventDefault(); byId('visual-frame')?.focus(); }
+    else if ((event.key === 'PageUp' || event.key === 'PageDown') && document.activeElement === byId('canvas')) {
+      // The rendering is a cross-origin frame; ask it to scroll itself.
+      event.preventDefault(); byId('visual-frame')?.contentWindow.postMessage({ type: 'atw:page', direction: event.key === 'PageUp' ? -1 : 1 }, '*');
+    }
   });
   return { refresh: () => { if (palette.open) search(true); } };
 }

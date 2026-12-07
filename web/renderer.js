@@ -7,6 +7,9 @@ function report(error) {
 }
 window.addEventListener('error', event => { if (nonce) report(event.message || 'Script failed'); });
 window.addEventListener('unhandledrejection', event => { if (nonce) report(event.reason?.message || 'Script promise rejected'); });
+window.addEventListener('message', event => {
+  if (event.source === parent && event.data?.type === 'atw:page') scrollBy({ top: event.data.direction * innerHeight * 0.9, behavior: 'instant' });
+});
 window.addEventListener('message', async event => {
   if (event.source !== parent || event.data?.type !== 'atw:content' || nonce) return;
   nonce = event.data.nonce;
