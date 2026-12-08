@@ -159,8 +159,9 @@ from `~/.ssh/config`. The workspace title defaults to the target.
    restarts it whenever it drops.
 4. Checks `http://127.0.0.1:17331/health` from the host, and fails if the
    forward does not answer.
-5. Registers a user-scope `visuals` MCP server for Claude Code on the host, if
-   `claude` is installed. Otherwise it prints the MCP command to add yourself.
+5. Registers a `visuals` MCP server on the host for each of Claude Code (user
+   scope) and Antigravity (`agy`) that is installed. If neither is, it prints
+   the MCP command to add yourself.
 
 The script runs without prompts (SSH `BatchMode`), so the desktop must reach the
 host with a key or agent. It is safe to rerun: it reuses the workspace and
@@ -211,13 +212,13 @@ echo 'graph LR; Host-->Canvas' | ~/.local/bin/atw \
 | --- | --- |
 | The script stops at the forward check | `journalctl --user -u atw-forward@<ssh-target>`. The host must allow TCP forwarding, and port `17331` must be free there. |
 | A visual stays `accepted` | The desktop app is closed, or shows another conversation. Run `atw open`, then open the host's conversation. |
-| `visuals` is missing in Claude Code | Start a new session; MCP servers load at startup. |
+| `visuals` is missing in Claude Code or agy | Start a new session; MCP servers load at startup. |
 | Calls fail with “workspace … was deleted by …” | The owner (the app or the owner CLI) or an agent connection deleted that host's workspace; the companion log names which (`journalctl --user -u athousandwords`). Remove the desktop's connection file, rerun the script, then reconnect `visuals` in `/mcp` or start a new session: `atw mcp` reads its connection file once, at startup. |
 
 ### Manual steps
 
 The script automates these. Use them for a host that needs its own build or a
-harness other than Claude Code.
+harness other than Claude Code or agy.
 
 1. Copy only the conversation's connection file to the host.
 2. From the desktop, keep a reverse forward open:

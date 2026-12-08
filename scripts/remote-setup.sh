@@ -49,12 +49,16 @@ done || true
 ssh $ssh_opts "$target" "curl -fs http://127.0.0.1:$port/health >/dev/null" \
   || { echo "Forward not reachable on $target:$port; see: journalctl --user -u atw-forward@$target" >&2; exit 1; }
 
-# 4. Register the MCP server for Claude Code on the host, if present.
+# 4. Register the MCP server for Claude Code and Antigravity (agy) on the host, if present.
 mcp="\$HOME/.local/bin/atw --connection \$HOME/$remote_conn --url http://127.0.0.1:$port mcp"
 ssh $ssh_opts "$target" "
   claude=\$(command -v claude || echo \$HOME/.local/bin/claude)
-  if [ ! -x \"\$claude\" ]; then echo 'claude not found on host; MCP command:'; echo \"  $mcp\"
-  else \"\$claude\" mcp remove -s user visuals >/dev/null 2>&1 || true
-    \"\$claude\" mcp add -s user visuals -- $mcp; fi"
+  agy=\$(command -v agy || echo \$HOME/.local/bin/agy)
+  if [ -x \"\$claude\" ]; then \"\$claude\" mcp remove -s user visuals >/dev/null 2>&1 || true
+    \"\$claude\" mcp add -s user visuals -- $mcp; fi
+  # agy mcp add replaces an existing entry of the same name.
+  if [ -x \"\$agy\" ]; then \"\$agy\" mcp add visuals -- $mcp; fi
+  if [ ! -x \"\$claude\" ] && [ ! -x \"\$agy\" ]; then
+    echo 'Neither claude nor agy found on host; MCP command:'; echo \"  $mcp\"; fi"
 
 echo "Ready: agents on $target can publish with the 'visuals' MCP tools."
