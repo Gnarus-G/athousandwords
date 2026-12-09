@@ -146,8 +146,8 @@ async fn main() -> anyhow::Result<()> {
                 workspace: String::new(),
                 token: String::new(),
             })?;
-            athousandwords::viewer::launch_desktop(&directory,&url,None,false)
-                .context("Could not start the desktop app; install its runtime with npm ci and node node_modules/electron/install.js")?;
+            athousandwords::viewer::open_desktop(&directory, &url)
+                .context("Could not start the desktop app. If its runtime is missing, install it with npm ci and node node_modules/electron/install.js")?;
             return Ok(());
         }
         Command::Workspace { command } => {
