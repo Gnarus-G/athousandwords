@@ -346,3 +346,16 @@ test('Ctrl plus, minus and zero zoom the visual, not the app', async ({ page }) 
   await zoom.click();
   await expect.poll(width).toBeCloseTo(400,0);
 });
+
+test('an HTML visual narrower than the canvas is centered', async ({ page }) => {
+  const w=await api('/workspaces',{method:'POST',body:{title:'Centering discussion'}});
+  await page.goto(`${url}/#token=${encodeURIComponent(admin)}`);
+  const centerOffset=selector=>page.frameLocator('#visual-frame').locator(selector).evaluate(e=>{const r=e.getBoundingClientRect();return Math.abs(r.left+r.width/2-document.documentElement.clientWidth/2);});
+  await api('/visuals',{token:w.token,method:'POST',body:{title:'Wrapped',format:'html',content:'<div id="wrap" style="max-width:600px;background:#222">A report<p>'+'A long line of text. '.repeat(80)+'</p></div>'}});
+  await openConversation(page, 'Centering discussion');
+  await expect(page.frameLocator('#visual-frame').locator('#wrap')).toBeVisible();
+  expect(await centerOffset('#wrap')).toBeLessThan(2);
+  await api('/visuals',{token:w.token,method:'POST',body:{title:'Narrow body',format:'html',content:'<style>body{max-width:500px}</style><p id="text">A narrow page</p>'}});
+  await expect(page.frameLocator('#visual-frame').locator('#text')).toBeVisible();
+  expect(await centerOffset('body')).toBeLessThan(2);
+});

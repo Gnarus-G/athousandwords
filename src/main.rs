@@ -38,6 +38,8 @@ enum Command {
         command: WorkspaceCommand,
     },
     /// Present source from a file, or stdin if --file is omitted.
+    ///
+    /// Use a dark theme for everything you author: the viewer is dark, so give HTML and SVG a dark background (such as #181923) with light text and lines, and style plots dark; never use a white or light page background. Mermaid is themed dark automatically.
     Show {
         #[arg(long)]
         title: String,

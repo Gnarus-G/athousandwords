@@ -9,6 +9,10 @@ structure, comparisons, and concrete UI examples are good candidates.
 - Give each visual a meaningful title and a short explanation. Prefer Mermaid for
   structure/sequences, SVG for precise drawings, image files for screenshots/plots,
   and self-contained HTML for interactive explanations. No CDN or network access.
+- Use a dark theme for everything you author. The viewer is dark: give HTML and
+  SVG a dark background (such as `#181923`) with light text and lines, and style
+  plots dark. Never use a white or light page background. Mermaid is themed dark
+  automatically. The viewer centers each visual; do not rely on left alignment.
 - Use `local_file` for files on your machine, including remote machines. The adapter
   transfers the content to the viewer. Image generation and capture use other tools.
 - Refine an existing visual with its ID and expected revision. Inspect a conflict

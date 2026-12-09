@@ -66,7 +66,7 @@ fn result(value: anyhow::Result<Value>) -> CallToolResult {
 #[tool_router(server_handler)]
 impl VisualServer {
     #[tool(
-        description = "Show a diagram, drawing, image, or interactive rendering in this conversation's workspace. Use proactively when a visual explains an idea better than prose. The desktop companion automatically opens its dedicated app when needed and reuses a connected app. Reuse id with expected_revision when refining a visual. Acceptance or a requested app launch does not mean rendered; inspect visual_status."
+        description = "Show a diagram, drawing, image, or interactive rendering in this conversation's workspace. Use proactively when a visual explains an idea better than prose. Use a dark theme for everything you author: the viewer is dark, so give HTML and SVG a dark background (such as #181923) with light text and lines, and style plots dark; never use a white or light page background. Mermaid is themed dark automatically. The desktop companion automatically opens its dedicated app when needed and reuses a connected app. Reuse id with expected_revision when refining a visual. Acceptance or a requested app launch does not mean rendered; inspect visual_status."
     )]
     async fn show_visual(&self, Parameters(input): Parameters<Show>) -> CallToolResult {
         result(
