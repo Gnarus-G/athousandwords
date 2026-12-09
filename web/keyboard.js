@@ -1,4 +1,4 @@
-function installKeyboard({ getWorkspaces, getVisuals, hasVisual, hasWorkspace, selectWorkspace, selectVisual, focusComment, closeFeedback, stepRevision, followLatest, deleteVisual, deleteWorkspace }) {
+function installKeyboard({ getWorkspaces, getVisuals, hasVisual, hasWorkspace, selectWorkspace, selectVisual, focusComment, closeFeedback, stepRevision, followLatest, deleteVisual, deleteWorkspace, zoom }) {
   const byId = id => document.getElementById(id);
   const palette = byId('command-palette');
   const help = byId('shortcut-help');
@@ -80,6 +80,9 @@ function installKeyboard({ getWorkspaces, getVisuals, hasVisual, hasWorkspace, s
       else if (help.open) closeModal(help);
       else { closeFeedback(); focusCanvas(); }
     }
+    else if (name === 'zoom-in') zoom(1);
+    else if (name === 'zoom-out') zoom(-1);
+    else if (name === 'zoom-reset') zoom(0);
   }
   // Electron routes these reserved app shortcuts here even when a sandboxed
   // interactive rendering owns keyboard focus. No privileged APIs are exposed.
@@ -91,6 +94,8 @@ function installKeyboard({ getWorkspaces, getVisuals, hasVisual, hasWorkspace, s
     if (event.defaultPrevented || (event.repeat && !['[', ']', 'PageUp', 'PageDown'].includes(event.key))) return;
     const modified = event.ctrlKey || event.metaKey;
     if (modified && event.key.toLowerCase() === 'k') { event.preventDefault(); command('switcher'); return; }
+    const zoomCommand = modified && { '=': 'zoom-in', '+': 'zoom-in', '-': 'zoom-out', '0': 'zoom-reset' }[event.key];
+    if (zoomCommand) { event.preventDefault(); command(zoomCommand); return; }
     if (event.key === 'Escape') { event.preventDefault(); command('escape'); return; }
     if (palette.open || help.open) return;
     if (modified && event.key === 'Enter' && document.activeElement === byId('comment')) {

@@ -10,9 +10,26 @@ window.addEventListener('unhandledrejection', event => { if (nonce) report(event
 window.addEventListener('message', event => {
   if (event.source === parent && event.data?.type === 'atw:page') scrollBy({ top: event.data.direction * innerHeight * 0.9, behavior: 'instant' });
 });
+let zoom = 1;
+// Images and diagrams zoom from their fitted size; HTML zooms as a page would.
+function applyZoom() {
+  const root = document.getElementById('render-root');
+  const media = root.classList.contains('visual-media') ? root.firstElementChild : null;
+  if (!media) { root.style.zoom = zoom; return; }
+  media.style.width = ''; media.style.maxWidth = '';
+  if (zoom !== 1) { media.style.width = `${media.getBoundingClientRect().width * zoom}px`; media.style.maxWidth = 'none'; }
+}
+window.addEventListener('message', event => {
+  if (event.source === parent && event.data?.type === 'atw:zoom') { zoom = event.data.zoom; applyZoom(); }
+});
+// Ctrl+wheel and trackpad pinch would otherwise zoom the whole app.
+window.addEventListener('wheel', event => {
+  if (!event.ctrlKey) return;
+  event.preventDefault(); parent.postMessage({ type: 'atw:zoom-step', step: -Math.sign(event.deltaY) }, '*');
+}, { passive: false });
 window.addEventListener('message', async event => {
   if (event.source !== parent || event.data?.type !== 'atw:content' || nonce) return;
-  nonce = event.data.nonce;
+  nonce = event.data.nonce; zoom = event.data.zoom ?? 1;
   const { format, content } = event.data;
   const root = document.getElementById('render-root');
   try {
@@ -38,6 +55,7 @@ window.addEventListener('message', async event => {
       root.append(image); await ready;
     }
     if (format !== 'html') root.classList.add('visual-media');
+    applyZoom();
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     if (!failed) report(null);
   } catch (error) { root.textContent = `Could not render: ${error.message}`; report(error.message); }

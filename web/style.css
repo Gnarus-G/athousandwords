@@ -39,7 +39,7 @@ kbd { font: 10px/1.6 ui-monospace, monospace; padding: 0 4px; border: 1px solid 
 .spacer { flex: 1; }
 .revision-controls { display: inline-flex; align-items: center; gap: 4px; }
 #revision { background: transparent; border: 1px solid var(--line); border-radius: 3px; padding: 0 2px; }
-#latest, #unread { color: var(--accent); }
+#latest, #unread, #zoom { color: var(--accent); }
 #error, #render-status.failed { color: var(--error); overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; }
 
 #feedback { position: absolute; right: 8px; bottom: 36px; width: min(340px, calc(100vw - 16px)); max-height: calc(100vh - 60px); display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 8px 30px #09090f99; }

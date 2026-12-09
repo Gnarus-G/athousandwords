@@ -51,6 +51,12 @@ test('the dedicated desktop window renders a diagram without exposing Node to co
     await expect(page.getByRole('region',{name:'Visual surface'})).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.locator('#visual-frame')).toBeFocused();
+    const rootZoom=()=>page.frameLocator('#visual-frame').locator('#render-root').evaluate(e=>getComputedStyle(e).zoom);
+    await nativeKey('=',['control']);
+    await expect.poll(rootZoom).toBe('1.1');
+    await expect(page.getByRole('button',{name:'Reset zoom from 110%'})).toBeVisible();
+    await nativeKey('0',['control']);
+    await expect.poll(rootZoom).toBe('1');
     await nativeKey('Escape');
     await expect(page.getByRole('region',{name:'Visual surface'})).toBeFocused();
     await page.keyboard.press('c');

@@ -41,6 +41,7 @@ function createWindow() {
     let command;
     if (modified && key === 'k') command = 'switcher';
     else if (input.key === 'Escape') command = 'escape';
+    else if (modified) command = { '=': 'zoom-in', '+': 'zoom-in', '-': 'zoom-out', '0': 'zoom-reset' }[input.key];
     if (command) {
       event.preventDefault();
       window.webContents.executeJavaScript(`window.atwKeyboardCommand?.(${JSON.stringify(command)})`).catch(() => {});

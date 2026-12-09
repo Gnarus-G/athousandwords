@@ -315,3 +315,34 @@ test('Page Up and Page Down scroll a tall visual from outside it', async ({ page
   await expect.poll(frameScroll).toBeGreaterThan(100);
 });
 
+
+test('Ctrl plus, minus and zero zoom the visual, not the app', async ({ page }) => {
+  const w=await api('/workspaces',{method:'POST',body:{title:'Zoom discussion'}});
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300"><rect width="400" height="300" fill="#eee"/></svg>';
+  await api('/visuals',{token:w.token,method:'POST',body:{title:'Small visual',format:'svg',content:svg}});
+  await page.goto(`${url}/#token=${encodeURIComponent(admin)}`);
+  await openConversation(page, 'Zoom discussion');
+  const image=page.frameLocator('#visual-frame').locator('img');
+  await expect(image).toBeVisible();
+  const width=()=>image.evaluate(e=>e.getBoundingClientRect().width);
+  const zoom=page.getByRole('button',{name:/Reset zoom/});
+  await expect(zoom).toBeHidden();
+  await page.keyboard.press('Control+Equal');
+  await expect.poll(width).toBeCloseTo(440,0);
+  await expect(zoom).toHaveText('110%');
+  await page.keyboard.press('Control+Minus'); await page.keyboard.press('Control+Minus');
+  await expect.poll(width).toBeCloseTo(360,0);
+  await page.keyboard.press('Control+0');
+  await expect.poll(width).toBeCloseTo(400,0);
+  await expect(zoom).toBeHidden();
+  // Ctrl+wheel (and trackpad pinch) over the rendering zooms it too.
+  await image.hover();
+  await page.keyboard.down('Control'); await page.mouse.wheel(0,-100); await page.keyboard.up('Control');
+  await expect.poll(width).toBeCloseTo(440,0);
+  // A wide zoom stays scrollable from its left edge.
+  for (let i=0;i<8;i++) await page.keyboard.press('Control+Equal');
+  await expect(zoom).toHaveText('400%');
+  expect(await image.evaluate(e=>e.getBoundingClientRect().left+scrollX)).toBeGreaterThanOrEqual(0);
+  await zoom.click();
+  await expect.poll(width).toBeCloseTo(400,0);
+});

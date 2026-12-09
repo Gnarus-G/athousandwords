@@ -8,6 +8,8 @@ The core workflow works without a mouse. Publishing does not steal focus.
 | Up / Down, then Enter | Select a switcher result |
 | Enter | From the canvas, enter the interactive rendering |
 | `[` / `]` | Older / newer revision |
+| Page Up / Page Down | Scroll the visual |
+| Ctrl + / Ctrl − / Ctrl 0 | Zoom the visual in / out / reset; Ctrl+wheel and pinch also zoom |
 | `g` | Follow the latest revision |
 | `c` | Open feedback and focus the comment field |
 | Ctrl Enter / Cmd Enter | Add the comment |
@@ -15,8 +17,8 @@ The core workflow works without a mouse. Publishing does not steal focus.
 | `?` | Open shortcut help |
 | Ctrl W / Ctrl Q | Close the desktop app |
 
-Letter shortcuts leave text fields alone. The desktop app reserves Ctrl/Cmd K
-and Escape even while a sandboxed rendering has focus. Other keys remain
+Letter shortcuts leave text fields alone. The desktop app reserves Ctrl/Cmd K,
+the zoom keys, and Escape even while a sandboxed rendering has focus. Other keys remain
 available to the rendering's own interactions.
 
 Switcher results announce their active option to assistive technology, dialogs

@@ -13,6 +13,16 @@ let knownWorkspaces = [], knownVisuals = [];
 let keyboard = null;
 let refreshQueued = false, pendingCommentFocus = false, commentPosting = false;
 let epoch = 0;
+// Zoom scales only the rendering, and holds across visuals until reset.
+const zoomSteps = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4];
+let zoom = 1;
+function setZoom(step) {
+  const index = zoomSteps.indexOf(zoom);
+  zoom = step === 0 ? 1 : zoomSteps[Math.min(Math.max(index + step, 0), zoomSteps.length - 1)];
+  const percent = `${Math.round(zoom * 100)}%`;
+  $('zoom').hidden = zoom === 1; $('zoom').textContent = percent; $('zoom').setAttribute('aria-label', `Reset zoom from ${percent}`);
+  $('visual-frame')?.contentWindow.postMessage({ type: 'atw:zoom', zoom }, '*');
+}
 const pendingAcknowledgments = new Map();
 let sendingAcknowledgments = false;
 async function flushAcknowledgments() {
@@ -166,8 +176,9 @@ function show(content, sequence) {
 window.addEventListener('message', async event => {
   if (!render || event.source !== $('visual-frame')?.contentWindow) return;
   if (event.data?.type === 'atw:ready' && !render.sent) {
-    render.sent = true; event.source.postMessage({ type: 'atw:content', nonce: render.nonce, format: render.format, content: render.content }, '*'); return;
+    render.sent = true; event.source.postMessage({ type: 'atw:content', nonce: render.nonce, format: render.format, content: render.content, zoom }, '*'); return;
   }
+  if (event.data?.type === 'atw:zoom-step') { setZoom(Math.sign(event.data.step)); return; }
   if (event.data?.type !== 'atw:render' || event.data.nonce !== render.nonce) return;
   const status = event.data.error ? 'failed' : 'rendered';
   renderStatus(event.data.error ? `Rendering failed: ${event.data.error}` : '', Boolean(event.data.error));
@@ -216,5 +227,6 @@ if (!token) error('Open the desktop companion with “atw open” to connect.');
 else { void refresh(); setInterval(refresh, 1000); }
 keyboard = installKeyboard({
   getWorkspaces: () => knownWorkspaces, getVisuals: () => knownVisuals, hasVisual: () => Boolean(render), hasWorkspace: () => Boolean(workspace),
-  selectWorkspace, selectVisual, focusComment: requestCommentFocus, closeFeedback: () => openFeedback(false), stepRevision, followLatest, deleteVisual, deleteWorkspace,
+  selectWorkspace, selectVisual, focusComment: requestCommentFocus, closeFeedback: () => openFeedback(false), stepRevision, followLatest, deleteVisual, deleteWorkspace, zoom: setZoom,
 });
+$('zoom').onclick = () => setZoom(0);
