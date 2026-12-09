@@ -296,7 +296,7 @@ test('keyboard-only workflow switches conversations, inspects revisions, and com
   await expect(page.getByRole('complementary',{name:'Visual feedback'})).toBeHidden();
 });
 
-test('Page Up and Page Down scroll a tall visual from the canvas', async ({ page }) => {
+test('Page Up and Page Down scroll a tall visual from outside it', async ({ page }) => {
   const w=await api('/workspaces',{method:'POST',body:{title:'Paging discussion'}});
   await api('/visuals',{token:w.token,method:'POST',body:{title:'Tall visual',format:'html',content:'<div style="height:5000px">Top</div>'}});
   await page.goto(`${url}/#token=${encodeURIComponent(admin)}`);
@@ -309,4 +309,9 @@ test('Page Up and Page Down scroll a tall visual from the canvas', async ({ page
   await page.keyboard.press('PageUp');
   await expect.poll(frameScroll).toBe(0);
   await expect(page.getByRole('region',{name:'Visual surface'})).toBeFocused();
+  // The desktop app starts with focus on the page itself, not the canvas.
+  await page.evaluate(()=>document.activeElement.blur());
+  await page.keyboard.press('PageDown');
+  await expect.poll(frameScroll).toBeGreaterThan(100);
 });
+

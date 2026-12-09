@@ -105,7 +105,7 @@ function installKeyboard({ getWorkspaces, getVisuals, hasVisual, hasWorkspace, s
     else if (event.key === '[' || event.key === ']') { event.preventDefault(); stepRevision(event.key === '[' ? -1 : 1); }
     else if (event.key === 'g') { event.preventDefault(); followLatest(); }
     else if (event.key === 'Enter' && document.activeElement === byId('canvas')) { event.preventDefault(); byId('visual-frame')?.focus(); }
-    else if ((event.key === 'PageUp' || event.key === 'PageDown') && document.activeElement === byId('canvas')) {
+    else if (event.key === 'PageUp' || event.key === 'PageDown') {
       // The rendering is a cross-origin frame; ask it to scroll itself.
       event.preventDefault(); byId('visual-frame')?.contentWindow.postMessage({ type: 'atw:page', direction: event.key === 'PageUp' ? -1 : 1 }, '*');
     }
